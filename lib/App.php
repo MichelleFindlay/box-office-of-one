@@ -166,6 +166,7 @@ class App
             $plays[] = [
                 'at'   => isset($item['watched_at']) ? (int) strtotime($item['watched_at']) : 0,
                 'id'   => self::playIdentity('trakt', $item),
+                'src'  => 'trakt',
                 'make' => fn() => $this->describe($item, false),
             ];
         }
@@ -173,22 +174,29 @@ class App
             $plays[] = [
                 'at'   => (int) $item['viewedAt'],
                 'id'   => self::playIdentity('plex', $item),
+                'src'  => 'plex',
                 'make' => fn() => $this->describePlex($item, false),
             ];
         }
 
-        // Newest first. When both sources have the same play (same time),
-        // Trakt's copy comes first and is the one kept below — it carries
-        // Trakt's link and episode title. (usort is stable from PHP 8.)
+        // Newest first. When both sources have the same play, it's listed
+        // once, where the newer copy falls, but Trakt's copy is the one
+        // shown: it carries Trakt's link, poster and episode title. The two
+        // copies' times can differ by a few seconds or minutes, so either
+        // may come first. (usort is stable from PHP 8.)
         usort($plays, fn($a, $b) => $b['at'] <=> $a['at']);
 
         $seen = [];
         $unique = [];
         foreach ($plays as $p) {
             if ($p['id'] !== '' && isset($seen[$p['id']])) {
-                continue; // the same play, as reported by the other source
+                // The same play, as reported by the other source.
+                if ($p['src'] === 'trakt') {
+                    $unique[$seen[$p['id']]]['make'] = $p['make'];
+                }
+                continue;
             }
-            $seen[$p['id']] = true;
+            $seen[$p['id']] = count($unique);
             $unique[] = $p;
         }
 
@@ -214,7 +222,7 @@ class App
             $detail = (string) ($item['movie']['year'] ?? '');
         }
 
-        return $title === '' ? '' : ($item['type'] ?? '') . '|' . mb_strtolower(trim($title)) . '|' . $detail;
+        return $title === '' ? '' : ($item['type'] ?? '') . '|' . Trakt::matchTitle($title) . '|' . $detail;
     }
 
     /**

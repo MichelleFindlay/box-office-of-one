@@ -525,6 +525,17 @@ class Trakt
     }
 
     /**
+     * A title reduced for matching across services: lower case, with
+     * punctuation and spacing ignored. Plex and Trakt word some titles
+     * differently ("Maxton Hall: The World Between Us" on Plex, "Maxton
+     * Hall – The World Between Us" on Trakt), and both should still match.
+     */
+    public static function matchTitle(string $title): string
+    {
+        return trim((string) preg_replace('/[^\p{L}\p{N}]+/u', ' ', mb_strtolower($title)));
+    }
+
+    /**
      * "S02E05" style episode code.
      */
     public static function episodeCode(int $season, int $number): string
