@@ -295,7 +295,7 @@ $profileUrl = $config['username'] !== '' && !$needsSetup ? 'https://trakt.tv/use
         <div class="error-banner">
             Couldn't read Trakt data for <strong><?= e($config['username']) ?></strong>. Check
             <code>client_id</code> and <code>username</code> in <code>config.php</code> — and if the profile
-            is private, set <code>client_secret</code> and run <code>php auth.php</code> to sign in.
+            is private, run <code>php auth.php</code> to sign in.
         </div>
     <?php elseif ($coverage && !$coverage['backfill_complete']): ?>
         <div class="sync-banner">

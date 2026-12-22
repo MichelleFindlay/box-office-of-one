@@ -104,9 +104,11 @@ built the same way: plain PHP, no database, flat-file caching.
    Every other setting has a sensible default; the comments in
    `config.sample.php` explain each one. `config.php` is gitignored.
 
-3. **If your Trakt profile is private**, also set `client_secret` and sign
-   in once (see "Private profiles" below). A public profile is fully
-   readable with just the Client ID.
+3. **Sign in once** (see "Signing in" below). Since late 2026 Trakt only
+   shows an app that isn't signed in your latest 25 plays and zeroed stats,
+   even for a public profile, so the full history needs a sign-in. Apps
+   created since October 2026 have no Client Secret; leave `client_secret`
+   blank for those. Older apps can still set theirs.
 
 4. **Point a PHP-capable web server** at the project root, or run PHP's
    built-in server for local testing:
@@ -160,10 +162,11 @@ you want by name. If you'd rather use a fixed address, set `plex_url`.
   needs Remote Access turned on, or failing that the relay is used, which
   works but is slower.
 
-## Private profiles
+## Signing in
 
 Trakt's device-code sign-in gives you a short code to enter at
-[trakt.tv/activate](https://trakt.tv/activate). The resulting token is
+[auth.trakt.tv/activate](https://auth.trakt.tv/activate). It needs only
+`client_id`; `client_secret` is sent too if you've set one. The resulting token is
 stored in `cache/trakt_token.php` and refreshed automatically before it
 expires.
 

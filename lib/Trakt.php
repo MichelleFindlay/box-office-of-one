@@ -15,6 +15,9 @@ class Trakt
 {
     private const BASE_URL = 'https://api.trakt.tv';
 
+    /** Sign-in calls (/oauth/*) go here — required by Trakt from February 2027. */
+    private const AUTH_URL = 'https://auth.trakt.tv';
+
     /**
      * Small files in cache/ that hold secrets or in-progress auth state are
      * written as "<?php exit; ?>" followed by JSON: readable here with
@@ -225,6 +228,21 @@ class Trakt
 
     // --- OAuth -----------------------------------------------------------
 
+    /**
+     * Adds client_secret to a sign-in request body, but only if one is set.
+     * Trakt stopped issuing secrets to new API apps in October 2026; the
+     * device-code flow works with just the client ID (the device code is
+     * the proof), while older apps that do have a secret still send it.
+     */
+    private function withSecret(array $body): array
+    {
+        if ($this->clientSecret !== '') {
+            $body['client_secret'] = $this->clientSecret;
+        }
+
+        return $body;
+    }
+
     private function tokenFile(): string
     {
         return $this->cacheDir . '/trakt_token.php';
@@ -282,10 +300,6 @@ class Trakt
             return false;
         }
 
-        if ($this->clientSecret === '') {
-            return false;
-        }
-
         $lock = @fopen($this->cacheDir . '/trakt_token.lock', 'c');
         if ($lock) {
             flock($lock, LOCK_EX);
@@ -299,16 +313,15 @@ class Trakt
                 return true;
             }
 
-            $response = Http::request('POST', self::BASE_URL . '/oauth/token', [
+            $response = Http::request('POST', self::AUTH_URL . '/oauth/token', [
                 'Content-Type: application/json',
                 'User-Agent: box-office-of-one/' . self::appVersion(),
-            ], json_encode([
+            ], json_encode($this->withSecret([
                 'refresh_token' => $this->token['refresh_token'],
                 'client_id'     => $this->clientId,
-                'client_secret' => $this->clientSecret,
                 'redirect_uri'  => 'urn:ietf:wg:oauth:2.0:oob',
                 'grant_type'    => 'refresh_token',
-            ]));
+            ])));
 
             $data = $response !== null && $response['status'] === 200 ? json_decode($response['body'], true) : null;
             if (!is_array($data) || empty($data['access_token'])) {
@@ -330,13 +343,13 @@ class Trakt
 
     /**
      * Step 1 of the device-code flow: ask Trakt for a short user code to
-     * enter at trakt.tv/activate.
+     * enter at auth.trakt.tv/activate.
      *
      * @return array{device_code:string, user_code:string, verification_url:string, expires_in:int, interval:int}|null
      */
     public function requestDeviceCode(): ?array
     {
-        $response = Http::request('POST', self::BASE_URL . '/oauth/device/code', [
+        $response = Http::request('POST', self::AUTH_URL . '/oauth/device/code', [
             'Content-Type: application/json',
             'User-Agent: box-office-of-one/' . self::appVersion(),
         ], json_encode(['client_id' => $this->clientId]));
@@ -353,14 +366,13 @@ class Trakt
      */
     public function pollDeviceToken(string $deviceCode): string
     {
-        $response = Http::request('POST', self::BASE_URL . '/oauth/device/token', [
+        $response = Http::request('POST', self::AUTH_URL . '/oauth/device/token', [
             'Content-Type: application/json',
             'User-Agent: box-office-of-one/' . self::appVersion(),
-        ], json_encode([
-            'code'          => $deviceCode,
-            'client_id'     => $this->clientId,
-            'client_secret' => $this->clientSecret,
-        ]));
+        ], json_encode($this->withSecret([
+            'code'      => $deviceCode,
+            'client_id' => $this->clientId,
+        ])));
 
         if ($response === null) {
             return 'error';
