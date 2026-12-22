@@ -16,9 +16,10 @@ return [
     'client_id' => 'YOUR_TRAKT_CLIENT_ID',
     'username'  => 'YOUR_TRAKT_USERNAME',
 
-    // Only needed if your Trakt profile is private (Settings → Privacy on
-    // trakt.tv). A public profile is fully readable with just client_id.
-    // With a secret set, run `php auth.php` once to sign in — see README.md.
+    // Optional. Trakt stopped issuing Client Secrets to new API apps in
+    // October 2026, so leave this blank if yours has none: sign-in works
+    // with client_id alone. Either way, run `php auth.php` once to sign in
+    // (see README.md). Without it Trakt only shows your latest 25 plays.
     'client_secret' => '',
 
     // Dashboard branding

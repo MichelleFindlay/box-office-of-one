@@ -1,13 +1,13 @@
 <?php
 
 /**
- * One-time Trakt sign-in, only needed if your Trakt profile is private (a
- * public profile is readable with just client_id). Uses Trakt's device-code
- * flow: you're shown a short code to enter at trakt.tv/activate, and the
+ * One-time Trakt sign-in. Uses Trakt's device-code
+ * flow: you're shown a short code to enter at auth.trakt.tv/activate, and the
  * resulting token is stored in cache/trakt_token.php and refreshed
  * automatically from then on (see Trakt::refreshToken()).
  *
- * Needs client_id and client_secret set in config.php.
+ * Needs client_id set in config.php. client_secret is only sent if set:
+ * apps made since October 2026 don't have one, and don't need it.
  *
  *   From a shell (preferred):
  *     php auth.php            sign in (waits while you approve the code)
@@ -41,9 +41,6 @@ function fail(string $message, int $httpStatus = 400): void
 
 if (App::needsSetup($config)) {
     fail('Set client_id and username in config.php first (see config.sample.php).');
-}
-if ($config['client_secret'] === '') {
-    fail('Set client_secret in config.php first — Trakt requires it to sign in.');
 }
 
 $app = App::boot($config);
@@ -98,7 +95,7 @@ if ($isCli) {
                 fail('The code expired before it was approved — run this again.');
                 break;
             default:
-                fail('Trakt rejected the sign-in (' . $status . ') — check client_id and client_secret.');
+                fail('Trakt rejected the sign-in (' . $status . ') — check client_id (and client_secret, if your app has one).');
         }
     }
 

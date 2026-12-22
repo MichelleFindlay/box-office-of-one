@@ -475,15 +475,17 @@ class Library
     }
 
     /**
-     * Title key ('m123' / 's456') for an exact (case-insensitive) title
-     * match — used to link a Plex session back to its Trakt page. When
-     * several share a name (remakes), $year picks between them.
+     * Title key ('m123' / 's456') for a title match that ignores case and
+     * punctuation (see Trakt::matchTitle()) — used to link a Plex session back
+     * to its Trakt page. When several share a name (remakes), $year picks
+     * between them.
      */
     public function findTitleKey(string $prefix, string $title, ?int $year): ?string
     {
         $match = null;
+        $wanted = Trakt::matchTitle($title);
         foreach ($this->load()['titles'] as $key => $t) {
-            if ($key[0] !== $prefix || strcasecmp($t['t'], $title) !== 0) {
+            if ($key[0] !== $prefix || Trakt::matchTitle((string) $t['t']) !== $wanted) {
                 continue;
             }
             if ($year === null || $t['y'] === $year) {
